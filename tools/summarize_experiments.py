@@ -40,6 +40,38 @@ def compare(left, right):
                 left_higher=sum(d > 0 for d in differences))
 
 
+def revision(root, ds, seed, variant):
+    path, marker, row = one(root / "revision_runs" / ds / f"seed_{seed}" / variant)
+    check(row, ds, seed)
+    if (row["protocol"] != "hype_revision_v1_1" or row["variant"] != variant
+            or marker["fingerprint"] != row["fingerprint"]):
+        raise ValueError("Wrong HYPE-DTI protocol or fingerprint: " + str(path))
+    return row
+
+
+def table2b(root, family):
+    """Table 2B and S9D. Compare two outputs on the same 15 Full/A6 pairs."""
+    policies = ("self", "deployed")
+    pairs = {policy: [] for policy in policies}
+    for seed in range(3):
+        for fold in FOLDS:
+            ds = f"{family}_10shots_{fold}"
+            models = [revision(root, ds, seed, v) for v in ("full", "no_forward_filter")]
+            for policy in policies:
+                values = [m["policies"][policy]["test"]["aupr"] for m in models]
+                if any(not 0 <= x <= 1 for x in values):
+                    raise ValueError(f"Invalid AP for {ds}, seed {seed}, {policy}")
+                pairs[policy].append(values)
+    result = {}
+    for policy, scores in pairs.items():
+        delta = [100 * (a - b) for a, b in scores]
+        result[policy] = dict(pairs=len(scores), full_AP_pct=100 * mean(a for a, _ in scores),
+                              A6_AP_pct=100 * mean(b for _, b in scores),
+                              full_minus_A6_pp=mean(delta), full_higher=sum(d > 0 for d in delta),
+                              A6_higher=sum(d < 0 for d in delta), equal=sum(d == 0 for d in delta))
+    return result
+
+
 def figure2(root, family):
     left, right = [], []
     for seed in SEEDS:
@@ -47,11 +79,7 @@ def figure2(root, family):
         for fold in FOLDS:
             ds = f"{family}_10shots_{fold}"
             key = Path(ds) / f"seed_{seed}"
-            path, marker, h = one(root / "revision_runs" / key / "full")
-            check(h, ds, seed)
-            if (h["protocol"] != "hype_revision_v1_1" or h["variant"] != "full"
-                    or marker["fingerprint"] != h["fingerprint"]):
-                raise ValueError("Wrong HYPE-DTI protocol or fingerprint: " + str(path))
+            h = revision(root, ds, seed, "full")
             path, marker, m = one(root / "mosedti" / key)
             check(m, ds, seed)
             if marker["result_sha256"] != hashlib.sha256(path.read_bytes()).hexdigest():
@@ -104,13 +132,13 @@ def table4(root):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("experiment", choices=["figure2", "table3", "table4"])
+    parser.add_argument("experiment", choices=["figure2", "table2b", "table3", "table4"])
     parser.add_argument("--root", type=Path, default=Path("output"))
     args = parser.parse_args()
     if args.experiment == "table4":
         scores = table4(args.root)
     else:
-        fn = figure2 if args.experiment == "figure2" else table3
+        fn = {"figure2": figure2, "table2b": table2b, "table3": table3}[args.experiment]
         scores = {family: fn(args.root, family) for family in FAMILIES}
     print(json.dumps(dict(experiment=args.experiment, scores=scores), indent=2))
 

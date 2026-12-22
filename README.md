@@ -1,8 +1,8 @@
 # HYPE-DTI
 
 For the paired experiments, start with the **[training guide](experiments/README.md)**.
-It covers Figure 2 (five-seed HYPE-DTI and MoseDTI), Table 3 (frozen and joint
-expert training), Table 4 (AGO sequence clusters), and result summaries.
+It covers Figure 2 (five-seed HYPE-DTI and MoseDTI), Table 2B (Full versus A6),
+Table 3 (frozen and joint expert training), Table 4 (AGO sequence clusters), and result summaries.
 Use the protocol-specific commands in that guide to train the comparisons.
 
 This repository also includes the original single-run implementation and

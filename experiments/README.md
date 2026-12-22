@@ -9,15 +9,16 @@ Commands that schedule training print plans by default. Append `--execute` to st
 | --- | --- | --- |
 | Figure 2, HYPE-DTI | [run_revision_experiments.py](../tools/run_revision_experiments.py), [pipeline.py](../revision_runtime/pipeline.py) | 15 partitions x 5 seeds |
 | Figure 2, MoseDTI | [train_comparisons.py](../tools/train_comparisons.py) with `mosedti`, [matched.py](../baseline/matched.py) | Same 75 jobs |
+| Table 2B and Table S9D | [run_revision_experiments.py](../tools/run_revision_experiments.py) with `full` and `no_forward_filter` | 15 partitions x 3 seeds x 2 variants |
 | Table 3 | [run_historical.py](run_historical.py) with `--paired-joint`, [gate_stage.py](gate_stage.py) | 15 frozen/joint pairs at seed 0 |
 | Table 4 | [train_comparisons.py](../tools/train_comparisons.py) with `cluster`, [run_budget.py](run_budget.py) | 5 AGO partitions x 2 methods at seed 0 |
 
-These are fresh training runs. The original benchmark in Tables 1 and 2 and the five-seed
+These are fresh training runs. The original benchmark in Tables 1 and 2A and the five-seed
 experiment use different training protocols. Figure 2 seed 0 is a fresh run.
 The legacy `kge/std_main.py` and `tools/run_all_folds.py` examples in the root README do
-not implement the three paired comparisons. Avoid taking the maximum test AP printed by
+not implement the paired comparisons. Avoid taking the maximum test AP printed by
 a legacy training loop. Use the validation-selected records listed below.
-The release covers these three comparisons and selected transfer controls. It does not
+The release covers the paired comparisons and selected transfer controls. It does not
 include every supplementary experiment, other external baselines, or the original run outputs.
 
 ## Setup and checks
@@ -67,7 +68,17 @@ The matched drivers use stage-specific random streams, filter protected pairs an
 the best validation AP separately from the stopping rule. The gate learning rates are
 0.001 for HYPE-DTI and 0.01 for MoseDTI. These comparisons measure whole systems.
 
-Optional three-seed transfer controls, with the same full arm as above:
+## Table 2B and Table S9D
+
+Pair Full with A6 at seeds 0 through 2 on each of the five partitions per task.
+The Full runs are shared with Figure 2. To reuse completed matching runs, keep the
+same run root and use `--resume`. Add `--execute` for training.
+
+```bash
+python tools/run_revision_experiments.py --all-folds --seeds 0 1 2 --variants full no_forward_filter --devices 0 --resume
+```
+
+Use the following command to include the two additional Table S9A variants.
 
 ```bash
 python tools/run_revision_experiments.py --all-folds --seeds 0 1 2 --variants full no_forward_filter no_reverse no_outer_rollback --devices 0 --resume
@@ -106,8 +117,16 @@ does not establish numerical equivalence. The auxiliary KG remains available.
 [integer assignments](configs/sequence_groups.txt). Each row maps a zero-based sequence
 index to its component representative in sorted unique sequence SHA-256 order. Unlisted
 indices represent themselves. Sequences come from the public entity mapping. All five
-partition hashes must match before training. To repeat the sequence search, install
-MMseqs2 on PATH and run `python experiments/prepare_clusters.py --search` in a fresh
+partition hashes must match before training. The exporter also reads all 30 generated
+TSV files with the training loader and checks each triple against the corresponding
+manifest. The regression test runs in a temporary directory using the public inputs.
+
+If you generated cluster TSV files with commit `fa0aeebb`, run the corrected exporter in
+a fresh checkout. That version wrote literal escape sequences into the TSV files. The
+exporter leaves conflicting files untouched. The archived assignments are unchanged.
+
+To repeat the sequence search, install MMseqs2 on PATH and run
+`python experiments/prepare_clusters.py --search` in a fresh
 checkout. The script records the command and checks the resulting partitions. Search
 versions can change observed alignments. The cluster worker uses the instrumented
 [source_basis](source_basis) and [baseline_basis](baseline_basis) pipelines.
@@ -120,6 +139,7 @@ Use `--root PATH` for a separate output tree. Keep independent repetitions separ
 
 ```bash
 python tools/summarize_experiments.py figure2
+python tools/summarize_experiments.py table2b
 python tools/summarize_experiments.py table3
 python tools/summarize_experiments.py table4
 ```
@@ -132,12 +152,15 @@ rounding. `aupr` denotes average precision. The summary reads the following path
 | --- | --- | --- |
 | Figure 2 left | `revision_runs/<dataset>/seed_N/full/<attempt>/result.json` | `policies.deployed.test.aupr` |
 | Figure 2 right | `mosedti/<dataset>/seed_N/<attempt>/result.json` | `ap` |
+| Table 2B and S9D | `revision_runs/<dataset>/seed_N/<variant>/<attempt>/result.json` | Test AP under `policies.self.test.aupr` and `policies.deployed.test.aupr` for full and no_forward_filter |
 | Table 3 left and right | `paired_joint15_20261130/<dataset>/seed_0/full/<attempt>/paired_result.json` | `frozen` and `joint` then `corrected_evaluation.deployment_test.aupr` |
 | Table 4 left and right | `cluster/<dataset>/<method>/<attempt>/result.json` | `final_state_test.historical_deployment_on_final_state` for full and `final_state_test.deployed` for MoseDTI |
 
 Figure 2 averages the five partitions within each seed, then reports the mean and sample SD
-across the five seed means. Tables 3 and 4 use five partition scores per task. Table 4
-also reports AUROC and accuracy. The summary aggregates new runs and does not download
+across the five seed means. Table 2B reports Full minus A6 for the molecular expert and
+the deployed predictor, each averaged over 15 matched comparisons per task.
+Tables 3 and 4 use five partition scores per task. Table 4 also reports AUROC and
+accuracy. The summary aggregates new runs and does not download
 or embed manuscript scores. Hardware, package builds and recomputed features can affect
 training outcomes. A successful plan or unit test alone does not validate the numerical results.
 
