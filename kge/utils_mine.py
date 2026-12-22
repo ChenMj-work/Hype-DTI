@@ -4,6 +4,7 @@ from __future__ import print_function
 
 
 import csv
+import pickle
 import os
 import random
 import sys

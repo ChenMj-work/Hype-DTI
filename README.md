@@ -1,13 +1,21 @@
-# Hype-DTI
+# HYPE-DTI
 
-Minimal reproducibility repository for Hype-DTI. It contains only the complete
-training code and the five folds of the AGO, E-, and Blocker 10-shot datasets.
+For the paired experiments, start with the **[training guide](experiments/README.md)**.
+It covers Figure 2 (five-seed HYPE-DTI and MoseDTI), Table 3 (frozen and joint
+expert training), Table 4 (AGO sequence clusters), and result summaries.
+Use the protocol-specific commands in that guide to train the comparisons.
+
+This repository also includes the original single-run implementation and
+the five partitions of the AGO, E- and Blocker 10-shot datasets.
 
 ## Repository contents
 
 ```text
 configs/hype_dti_full.json     Frozen experiment configuration
-kge/                           Complete model and training code
+kge/                           Original standalone implementation
+revision_runtime/              HYPE-DTI for the paired five-seed study
+baseline/                      Matched MoseDTI comparator
+experiments/                   Paired fusion and sequence-cluster experiments
 tools/download_kge_checkpoint.py
 tools/precompute_self_embeddings.py
 tools/check_artifacts.py
@@ -87,7 +95,7 @@ The training entry point additionally downloads ESM-1b through `fair-esm` on
 first use. On an offline server, populate the Hugging Face and ESM caches in
 advance.
 
-## Run one fold
+## Legacy example for one fold
 
 ```bash
 python kge/std_main.py \
@@ -109,7 +117,7 @@ Each run executes the complete Hype-DTI pipeline: relation expert training,
 relation-to-self pseudo-label generation, hybrid self-expert training,
 self-to-relation distillation, and gate training/evaluation.
 
-## Run all datasets
+## Legacy example for all datasets
 
 ```bash
 python tools/run_all_folds.py --device 0 --seed 0
@@ -127,7 +135,7 @@ pools, add `--filter-protected-pseudo-candidates`. This changes the historical
 protocol and should be reported as a new audited run rather than an exact
 reproduction of archived metrics.
 
-## Reproducibility notes
+## Legacy reproducibility notes
 
 - The complete hyperparameter configuration is frozen in
   `configs/hype_dti_full.json`.

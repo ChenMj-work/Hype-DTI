@@ -27,3 +27,7 @@ var_pkls/
 *.zip
 *.pdf
 *.docx
+
+# Generated cluster manifests and partitions
+experiments/split_manifests/
+var_data/bio_cluster_*/

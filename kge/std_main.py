@@ -1440,6 +1440,7 @@ def main(args, start_time):
     args.data_path = f"var_data/{args.dataset}"
     args.model_path = f"var_models/{args.dataset}"
     args.pkl_path = f"var_pkls/{args.dataset}"
+    os.makedirs(args.model_path, exist_ok=True)
     os.makedirs(args.pkl_path, exist_ok=True)
     config_path = os.path.join(ensure_diag_dir(args), f"{start_time}__run_config.json")
     serializable_args = {key: str(value) if key == "device" else value for key, value in vars(args).items()}
